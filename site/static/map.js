@@ -76,7 +76,8 @@
         location.href = url;
       });
     }
-    new MutationObserver(() => m.setStyle(styleUrl()))
+    // diff: false, or MapLibre patches the old style in place, drops our layers and never fires style.load.
+    new MutationObserver(() => m.setStyle(styleUrl(), { diff: false }))
       .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   };
   document.head.append(js);
