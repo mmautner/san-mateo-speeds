@@ -322,19 +322,50 @@ POLICY_EXCLUDES = (f'The city\'s <a href="{NTMP}">2006 traffic calming policy</a
                    f'come through city street projects. The city\'s <a href="{LRSP}">Local Roadway Safety Plan</a> '
                    f'lists its priorities.')
 
-ARTERIAL = [
-    ("Pedestrian refuge island", f"up to 56% fewer pedestrian crashes ({fhwa('FHWA-SA-21-044')}). FHWA suggests them on multilane streets with more than 9,000 vehicles a day or speeds of 35 mph or more."),
-    ("Flashing beacon at a crosswalk (RRFB)", f"up to 47% fewer pedestrian crashes at uncontrolled marked crosswalks ({fhwa('FHWA-SA-21-053')})."),
-    ("Leading pedestrian interval", f"a few seconds' head start on the walk signal: 13% fewer pedestrian-vehicle crashes at intersections ({fhwa('FHWA-SA-21-032')})."),
-    ("High-visibility crosswalk and lighting", f"up to 40% fewer pedestrian injury crashes for the crosswalk markings, and up to 42% fewer pedestrian crashes for intersection lighting ({fhwa('FHWA-SA-21-049')})."),
-    ("Four lanes to three (road diet)", f"19% to 47% fewer crashes overall, usually on streets carrying 25,000 vehicles a day or fewer ({fhwa('FHWA-SA-21-046')})."),
-]
-COLLECTOR = [
-    ("Bike lanes", f"up to 30% fewer crashes overall on urban two-lane collectors, and up to 49% on four-lane ones ({fhwa('FHWA-SA-21-051')})."),
-    ("High-visibility crosswalk", f"up to 40% fewer pedestrian injury crashes; advance yield markings, up to 25% fewer pedestrian crashes ({fhwa('FHWA-SA-21-049')})."),
-    ("Flashing beacon at a crosswalk (RRFB)", f"up to 47% fewer pedestrian crashes at uncontrolled marked crosswalks ({fhwa('FHWA-SA-21-053')})."),
-    ("Chicane (alternating curb extensions)", f"on two-lane, two-way streets, 85th-percentile speeds averaged 31 to 33 mph after installation ({m4('Table 4.1')})."),
-]
+# Suggestions for a street, only where the survey's own facts support them. The survey doesn't record flashing beacons, crosswalk
+# markings, lighting or walk signal head starts, so none of those is suggested from the survey alone.
+# The city's 2024 safety plan recommends a walk signal head start at these intersections (Table 9, by PDF page). It has no record of
+# where the city already has them (page 67), so a signal on the street isn't enough to suggest one.
+LRSP_PDF = "https://www.cityofsanmateo.org/DocumentCenter/View/94929"
+HEAD_START = {2: ("Peninsula Ave and Delaware St", 76), 6: ("Humboldt St and Poplar Ave", 75), 67: ("Humboldt St and Poplar Ave", 75),
+              68: ("Humboldt St and Poplar Ave", 75), 77: ("Fashion Island Blvd and Norfolk St", 75), 121: ("Fashion Island Blvd and Norfolk St", 75)}
+# The survey's lanes don't describe these streets: S Delaware St, Concar Dr to E 28th Ave, was under construction in December 2026, and S B St, Baldwin Ave to 9th Ave, includes the downtown pedestrian mall.
+NO_SUGGESTIONS = {63, 111}
+
+
+def bike_class(s):
+    """2 for bike lanes, 3 for a route shared with cars, None for neither. The sheet's yes/no field counts both, and is blank for some."""
+    m = re.search(r"Class ([Il]+) bicycle", s["description"])
+    return len(m.group(1)) if m else None
+
+
+def lanes(s):
+    """Lanes in both directions together, or None if the survey sheet's table and description disagree."""
+    m = re.search(r"with (\w+) lanes? in both", s["description"])
+    said = {"two": 2, "three": 3, "four": 4, "six": 6}.get(m.group(1)) if m else s["lanes"]
+    return s["lanes"] if said == s["lanes"] else None
+
+
+def suggestions(n):
+    s = SEGS[n]
+    if n in NO_SUGGESTIONS:
+        return []
+    undivided, collector, out = s["median"] == "N", street_type(s) == "major collector", []
+    if lanes(s) == 4 and undivided and s["adt"] <= 25000:
+        out.append(("Four lanes to three (road diet)", f"19% to 47% fewer crashes overall. It's usually done on streets carrying 25,000 vehicles a day or fewer; this one carries {s['adt']:,} ({fhwa('FHWA-SA-21-046')})."))
+    if lanes(s) == 4 and undivided and s["adt"] > 9000 and s["p85"] >= 35:
+        out.append(("Pedestrian refuge island", f"lets people cross one direction at a time: 56% fewer pedestrian crashes. FHWA suggests them especially on multilane streets with more than 9,000 vehicles a day and speeds of 35 mph or more ({fhwa('FHWA-SA-21-044')})."))
+    if n in HEAD_START:
+        where, page = HEAD_START[n]
+        out.append((f"A head start on the walk signal at {where}", f"the city's <a href=\"{LRSP_PDF}#page={page}\">2024 safety plan</a> recommends it here. People start crossing a few seconds before drivers get a green light: 13% fewer pedestrian-vehicle crashes at intersections ({fhwa('FHWA-SA-21-032')})."))
+    if collector and lanes(s) == 2 and undivided and bike_class(s) != 2:
+        now = "The survey lists a bike route here that shares the traffic lane." if bike_class(s) == 3 else "The survey lists no bike lanes here."
+        out.append(("Bike lanes", f"up to 30% fewer crashes overall on two-lane streets like this one ({fhwa('FHWA-SA-21-051')}). {now}"))
+    if collector and lanes(s) == 2 and undivided and s["p85"] > 33:
+        out.append(("Chicane (alternating curb extensions)", f"on two-lane, two-way streets, the speed the fastest 15% exceed averaged 31 to 33 mph after installation ({m4('Table 4.1')}). Here it's {s['p85']}."))
+    return out[:3]
+
+
 NEIGHBORHOOD = [
     ("Speed humps", f"after installation, the speed the fastest 15% exceed was most often 25 to 27 mph (218 humps). Drivers going 10 mph or more over the limit fell from 14% of traffic to 1% (26 humps) ({m4('section 4.1')})."),
     ("Speed tables and raised crosswalks", f"most often 30 to 32 mph afterward (90 tables) ({m4('section 4.2')})."),
@@ -400,10 +431,11 @@ def type_card(n):
     t = street_type(s)
     over = s["p85"] - s["existing"]
     test = "passes" if over > 7 else "does not pass"
-    items = ARTERIAL if t == "minor arterial" else COLLECTOR
-    name = "arterials" if t == "minor arterial" else "collectors"
+    items = suggestions(n)
+    if not items:
+        return ""
     return f"""<section class="sp-box" aria-labelledby="type-h">
-  <h2 id="type-h">Options for {name} like this one</h2>
+  <h2 id="type-h">What could make this street safer</h2>
   <p>The survey classifies this segment as a {e(t)}. Typical effects, from federal research:</p>
   {options_list(items)}
   <p>{POLICY_EXCLUDES} For reference, this segment {test} the policy's speed test: the fastest 15% go {abs(over)} mph {"over" if over >= 0 else "under"} the limit, and the test is more than 7. The survey doesn't measure cut-through traffic, so the policy's volume test can't be checked here.</p>
@@ -607,6 +639,7 @@ def methodology_page():
   <h2>Street options</h2>
   <ul class="sp-about">
     <li>Typical effects come from the Federal Highway Administration's <a href="{FHWA_PSC}">Proven Safety Countermeasures</a> fact sheets (2021) and the <a href="{FHWA_M4}">Traffic Calming ePrimer, Module 4</a>. Copies are in the repository.</li>
+    <li>A street's page suggests a change only where the survey's facts support it, so many pages suggest none. Lane reductions and refuge islands need four undivided lanes. Bike lanes need a two-lane collector without them. The survey doesn't record flashing beacons, crosswalk markings or lighting, so those aren't suggested. A head start on the walk signal appears only where the city's <a href="{LRSP_PDF}#page=75">2024 safety plan</a> recommends it. None of this checks whether a change would fit within the curbs.</li>
     <li>Street types are the survey's own classification (minor arterial or major collector). The city's traffic calming policy goes by the General Plan's classification, which was not checked segment by segment.</li>
     <li>The pedestrian risk figures are from Tefft, B.C. (2011), <a href="{e(CFG['tefft_url'])}"><em>Impact Speed and a Pedestrian's Risk of Severe Injury or Death</em></a>, AAA Foundation for Traffic Safety.</li>
   </ul>
