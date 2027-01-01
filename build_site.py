@@ -360,7 +360,42 @@ def neighborhood_card():
 </section>"""
 
 
+# ------------------------------------------------------------------ streets with their own case
+# A street listed here shows its real crosswalk, one request and a design change that fits it, in place of the general
+# options list. Check what's already built there first: the survey doesn't record flashing beacons or curb extensions.
+# "limits" are the current and proposed limits the text was written for; the build stops if the data no longer matches.
+# The animation is the will-drivers-stop embed, which must be live on the same site before these pages are published.
+CROSSWALK_VIS = "https://rosap.ntl.bts.gov/view/dot/49601/dot_49601_DS1.pdf"
+STREETS = {
+    58: {
+        "limits": (25, 30),
+        "scene": """<h2>Flashing lights don't shorten the distance it takes to stop. Slowing down does.</h2>
+  <p>This is the school crosswalk at E Bellevue Ave, in front of San Mateo High School. It has flashing lights, which help drivers notice people crossing. But the city's speed survey proposes raising the limit here from 25 to 30.</p>
+  <iframe src="/will-drivers-stop/embed/?site=delaware-bellevue&amp;speeds=current:25,proposed:30" title="Two students in the school crosswalk at N Delaware St and E Bellevue Ave, as a driver comes at 25 mph, then at 30" style="display:block;width:100%;border:0;height:560px"></iframe>
+  <p>A driver going 25 needs about 100 feet to stop. At 30, it takes about 130. If both notice the students from 105 feet away, just enough room to stop at 25, the one going 30 reaches the crosswalk still going 19 mph.</p>
+  <p class="sp-meta">Both drivers take 1.5 seconds to react, then brake equally hard. The crosswalk and street width come from a March 2026 aerial photo. The buildings are simplified.</p>
+  <section class="sp-box" aria-labelledby="keep-h">
+    <h2 id="keep-h">Keep the limit at 25</h2>
+    <p>State law lets the city keep 25 here, if an earlier survey set that limit and no lanes have been added since. The increase isn't final.</p>
+    <p class="sp-actions"><a class="sp-btn" href="#ask-h">Ask the city to keep it at 25</a></p>
+  </section>""",
+        "design": f"""<section class="sp-box" aria-labelledby="type-h">
+  <h2 id="type-h">Then build the street for 25</h2>
+  <p>The limit is 25 today, and half of drivers go faster than 29. Signs alone won't fix that. The street has to change too.</p>
+  <p><strong>Start with a curb extension at E Bellevue Ave.</strong> It widens the sidewalk into the parking lane at the crosswalk. Students have a shorter walk across, and they and drivers can see each other sooner (<a href="{CROSSWALK_VIS}">FHWA</a>). It also narrows the street without taking away a traffic lane.</p>
+  <p class="sp-meta">SamTrans Route 292 runs on this street. The extension would stay in the parking lane, so buses would keep their full traffic lane. City engineers would need to check bus stops, drainage and room for large vehicles to turn.</p>
+</section>""",
+        "request": "Will the city keep the limit at 25 mph, and study a curb extension at the E Bellevue Ave crosswalk in front of San Mateo High School?",
+    },
+}
+for _n, _st in STREETS.items():
+    if (SEGS[_n]["existing"], SEGS[_n]["recommended"]) != _st["limits"]:
+        sys.exit(f"segment {_n}: the limits changed; rewrite its entry in STREETS")
+
+
 def type_card(n):
+    if n in STREETS:
+        return STREETS[n]["design"]
     s = SEGS[n]
     t = street_type(s)
     over = s["p85"] - s["existing"]
@@ -394,7 +429,7 @@ def ask(n):
             f"{s['p50']} mph, and the fastest 15% went faster than {s['p85']} mph. The survey proposes {proposal(s)}.\n\n"
             f"State law would allow a limit as low as {low} mph on this street{cond} (Vehicle Code {sec}).\n\n"
             f"\n\n"
-            f"Will the city set the lowest limit state law allows on this street?")
+            + STREETS.get(n, {}).get("request", "Will the city set the lowest limit state law allows on this street?"))
     subject = f"Speed limit on {s['street']} ({place(s['from'])} to {place(s['to'])})"
     href = "mailto:" + ",".join(to) + "?" + urllib.parse.urlencode({"subject": subject, "body": body}, quote_via=urllib.parse.quote)
     people = [f"{m['salutation']} (District {d})" for m, d in zip(members, ds)] + [f"{pw['name']}, {pw['title']}"]
@@ -432,6 +467,7 @@ def segment_page(n):
     mapdiv = (f'<div id="sp-map" class="sp-map sp-map-small" role="img" aria-label="Map of {e(segment_label(s))}"></div>'
               if has_map else '<p class="sp-meta">This segment could not be drawn on the map.</p>')
     over = s["p85"] - s["existing"]
+    scene = f"\n  {STREETS[n]['scene']}" if n in STREETS else ""
     return head(title, headline(s), path, scripts=("map.js", "page.js"), og=SLUGS[n], segment=SLUGS[n]) + f"""
 <article class="sp sp-seg">
   <span class="sp-eyebrow"><a href="{BASE}">San Mateo speed survey, 2026</a> · <a href="{BASE}#list">All {len(SEGS)} streets</a></span>
@@ -441,7 +477,7 @@ def segment_page(n):
     <div><dt>Current limit</dt><dd>{s['existing']} mph</dd></div>
     <div><dt>Proposed</dt><dd>{s['recommended']} mph</dd></div>
     <div><dt>Lowest legal option</dt><dd>{low} mph</dd></div>
-  </dl>
+  </dl>{scene}
   <h2>What state law allows here</h2>
   <ul class="sp-options">
 {chr(10).join(items)}
