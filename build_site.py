@@ -542,12 +542,19 @@ def ask(n):
 
 
 # ------------------------------------------------------------------ pages
-def status_html():
-    deferred = sum(1 for n, s in SEGS.items() if s["recommended"] > s["existing"]
-                   and not (n in CONFLICTS and CONFLICTS[n]["oct5_ordinance_limit"]))
-    return (f'On September 22, 2026, the City Council set aside {deferred} proposed increases (<a href="{e(CFG["item16_url"])}">Item 16</a>) '
-            f'and asked staff to bring them back at a future study session. No date has been set. On '
-            f'<a href="{e(CFG["oct5_url"])}">October 5</a> it adopted the limits that don\'t increase.')
+def on_hold():
+    """Proposed increases the council set aside, worst crash rate first. Leaves out any the October 5 ordinance already settled."""
+    ns = [n for n, s in SEGS.items() if s["recommended"] > s["existing"] and not (n in CONFLICTS and CONFLICTS[n]["oct5_ordinance_limit"])]
+    return sorted(ns, key=lambda n: (-(high_crash(SEGS[n]) or 0), segment_label(SEGS[n])))
+
+
+def increase_list(ns):
+    rows = []
+    for n in ns:
+        s, times = SEGS[n], high_crash(SEGS[n])
+        crash = f'<span class="sp-inc-crash">{times:.1f}× the average crash rate</span>' if times else ""
+        rows.append(f"""<li><a href="{url(n)}"><span class="sp-inc-name"><strong>{e(s['street'])}</strong><span>{e(place(s['from']))} to {e(place(s['to']))}</span></span><span class="sp-inc-num"><strong>{s['existing']} → {s['recommended']} mph</strong>{crash}</span></a></li>""")
+    return '<ul class="sp-inc">' + "\n".join(rows) + "</ul>"
 
 
 def crash_tile(s):
@@ -622,41 +629,39 @@ def table_rows():
 
 
 def index_page():
-    inc = [n for n, s in SEGS.items() if s["recommended"] > s["existing"]]
-    risky = sum(1 for n in inc if high_crash(SEGS[n]))
-    assert risky == 10, "the main page says ten; rewrite it"
+    hold = on_hold()
+    assert (len(hold), sum(1 for n in hold if high_crash(SEGS[n]))) == (15, 9), "the main page says 15 and nine; rewrite it"
     n_all = len(SEGS)
-    counts = bin_counts()
     p50_over = sum(1 for s in SEGS.values() if s["p50"] > s["existing"])
-    title = "How fast drivers go on San Mateo's surveyed streets"
-    desc = (f"Measured speeds on all {n_all} street segments in San Mateo's 2026 speed survey, the limits the city proposes, "
-            "and the lowest limits state law allows.")
+    title = "San Mateo could raise the speed limit on 15 stretches of road"
+    desc = f"Nine of them already have a worse crash rate than the state average. See each one, and how fast drivers go on all {n_all} surveyed stretches."
     return head(title, desc, BASE, scripts=("map.js", "table.js")) + f"""
 <article class="sp">
   <span class="sp-eyebrow">San Mateo speed survey, 2026</span>
-  <h1>How fast drivers go on San Mateo's surveyed streets</h1>
-  <p class="sp-lede">This spring the city measured traffic on {n_all} segments of its larger streets. On {counts[2] + counts[3]} of them, the fastest 15% of drivers went at least 5 mph over the limit. On {len(inc)}, they went fast enough that the survey proposes raising the limit for everyone. <strong>Ten of those {len(inc)} already have a worse crash rate than the state average.</strong></p>
+  <h1>{title}</h1>
+  <p class="sp-lede">Nine of them already have a worse crash rate than the state average. The City Council <a href="{e(CFG["item16_url"])}">put the increases on hold</a> in September, so there's still time to weigh in.</p>
+  {increase_list(hold)}
 
-  <div class="sp-status"><p><strong>Status.</strong> {status_html()}</p></div>
+  <details class="sp-more"><summary>Why would the city raise a limit?</summary>
+    <p>Because drivers are speeding. California ties the limit on larger streets to how fast the fastest 15% go, so when they speed up, the limit can go up for everyone (Vehicle Code 22358.6).</p>
+    <p>The city has a choice. Since 2022, state law has let cities round down, keep the current limit, or go 5 mph lower on some streets. Each street's page shows what applies.</p>
+    {PED_RISK}
+    {READ_SLOWER}
+  </details>
 
-  <h2>How a speed survey sets the limit</h2>
-  <p>On larger streets, California ties the speed limit to the speed the fastest 15% of drivers exceed, called the 85th-percentile speed. The limit is that speed rounded to the nearest 5 mph, minus reductions the law allows (Vehicle Code 22358.6). Drivers going slower than that speed don't change it. When the fastest 15% speed up, the next survey can raise the limit again. A survey is valid for 7 years (Vehicle Code 40802).</p>
-  <p>Since 2022, state law (AB 43) has let cities round down, keep a current limit, or cut 5 mph more on streets with crash histories or many people walking and biking. Each street's page lists the options that apply and what each requires.</p>
-  {PED_RISK}
-  {READ_SLOWER}
-
-  <h2>The map</h2>
-  <p>Each line is a surveyed segment, colored by how far the fastest 15% go over the posted limit. On {p50_over} of the {n_all}, half of drivers go faster than the limit. Tap a line to open that street.</p>
-  {legend()}
+  <h2>How fast drivers go</h2>
+  <p>On {p50_over} of the {n_all} stretches the city measured, most drivers speed. Tap a line to open that street.</p>
   <div id="sp-map" class="sp-map" role="region" aria-label="Map of all {n_all} surveyed segments. The same streets are listed in the table below."></div>
+  {legend()}
   <noscript><p class="sp-meta">The map needs JavaScript. Every street is in the table below.</p></noscript>
 
-  <h2 id="list">All {n_all} surveyed segments</h2>
-  <p class="sp-meta">Speeds in mph. "Half go faster than" is the median speed; "Fastest 15% go faster than" is the 85th percentile. Tap a column heading to sort.</p>
-  <div class="sp-filter" role="group" aria-label="Which segments to show">
-    <button type="button" class="sp-btn sp-btn-2" aria-pressed="true" data-filter="all">All {n_all}</button>
-    <button type="button" class="sp-btn sp-btn-2" aria-pressed="false" data-filter="inc">Proposed increases ({len(inc)})</button>
-  </div>
+  <details class="sp-more" id="not-surveyed"><summary>Is your street missing?</summary>
+    <p>Most residential streets have a 25 mph limit under state law, with no survey needed (Vehicle Code 22352). The city measured only its larger streets.</p>
+    {neighborhood_card()}
+  </details>
+
+  <h2 id="list">All {n_all} surveyed stretches</h2>
+  <p class="sp-meta">Speeds in mph. Tap a column heading to sort.</p>
   <div class="sp-table-wrap" tabindex="0" role="region" aria-label="Table of surveyed segments, scrolls sideways">
   <table class="sp-table" id="sp-table">
     <thead><tr>
@@ -674,10 +679,6 @@ def index_page():
   </table>
   </div>
   <p class="sp-meta">"Lowest legal option" may depend on a city finding or a records check; each street's page says what's needed. Where the survey sheet and the city's summary disagree, the street's page notes it.</p>
-
-  <h2 id="not-surveyed">Is your street missing?</h2>
-  <p>Most San Mateo streets weren't surveyed. On most residential streets, state law sets a 25 mph limit without a survey (Vehicle Code 22352), so the city surveys only larger streets where it posts other limits. All {n_all} segments here are arterials or collectors. If your street isn't listed, it wasn't measured in this survey.</p>
-  {neighborhood_card()}
 
   {small_print()}
 </article>

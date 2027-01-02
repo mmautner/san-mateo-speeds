@@ -99,14 +99,14 @@ def segment_image(n):
 
 def index_image():
     img, d = base()
-    f = font("Newsreader.ttf", 64, 600)
+    f = font("Newsreader.ttf", 56, 600)
     y = 160
-    for line in wrap(d, "How fast drivers go on San Mateo's surveyed streets", f, 640):
-        d.text((PAD, y), line, font=f, fill=TEXT, anchor="ls"); y += 72
-    n_inc = sum(1 for s in B.SEGS.values() if s["recommended"] > s["existing"])
+    for line in wrap(d, "San Mateo could raise the speed limit on 15 stretches of road", f, 640):
+        d.text((PAD, y), line, font=f, fill=TEXT, anchor="ls"); y += 64
+    assert len(B.on_hold()) == 15, "the headline says 15; rewrite it"
     small = font("IBMPlexSans.ttf", 28, 400)
     y += 10
-    for line in [f"{len(B.SEGS)} street segments measured.", f"On {n_inc}, the survey proposes raising the limit."]:
+    for line in ["Nine of them already have a worse crash rate", "than the state average."]:
         d.text((PAD, y), line, font=small, fill=TEXT2, anchor="ls"); y += 40
 
     # citywide map of the segments, colored like the page map

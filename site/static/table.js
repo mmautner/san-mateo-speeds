@@ -1,4 +1,4 @@
-// Sortable, filterable segment table. The table works without this script; this adds sorting and the filter.
+// Sortable segment table. The table works without this script; this adds sorting.
 (function () {
   const table = document.getElementById("sp-table");
   if (!table) return;
@@ -27,12 +27,4 @@
       if (window.spTrack) window.spTrack("table_sorted", { column: btn.textContent.trim(), direction: dir });
     });
   });
-
-  const filters = document.querySelectorAll("[data-filter]");
-  filters.forEach((b) => b.addEventListener("click", () => {
-    filters.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    const only = b.dataset.filter === "inc";
-    for (const r of body.rows) r.hidden = only && r.dataset.inc !== "1";
-    if (window.spTrack) window.spTrack("table_filtered", { filter: b.dataset.filter });
-  }));
 })();

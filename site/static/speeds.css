@@ -57,8 +57,6 @@ header nav a { font-size: 16px; color: var(--text-2); text-decoration: none; }
 .sp h2 { font-family: var(--font-serif); font-weight: 600; font-size: 22px; color: var(--text); margin: 36px 0 10px; }
 .sp p { margin: 0 0 12px; }
 .sp-lede { font-family: var(--font-serif); font-size: 21px; line-height: 1.4; color: var(--text); }
-.sp-status { border-left: 3px solid var(--accent); padding: 4px 0 4px 14px; margin: 18px 0; color: var(--text); font-size: 16px; }
-.sp-status p { margin: 0; }
 .sp-meta { font-size: 14px; color: var(--text-3); }
 
 .sp-map { height: 420px; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-sunken);
@@ -99,7 +97,6 @@ header nav a { font-size: 16px; color: var(--text-2); text-decoration: none; }
 .sp-chip { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
 .sp-b0 { background: var(--b0); } .sp-b1 { background: var(--b1); } .sp-b2 { background: var(--b2); } .sp-b3 { background: var(--b3); }
 
-.sp-filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
 .sp-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--radius-sm);
   background: var(--accent); color: var(--accent-ink); font: 600 15px var(--font-sans); text-decoration: none;
   border: 1px solid transparent; cursor: pointer; }
@@ -143,3 +140,17 @@ header nav a { font-size: 16px; color: var(--text-2); text-decoration: none; }
 .sp-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hairline); font-size: 14px; color: var(--text-3); }
 .sp-foot p { margin: 0 0 8px; }
 .sp-table tbody tr:target { background: var(--surface-sunken); outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* main page: the increases on hold, and explanations folded away */
+.sp-inc { list-style: none; margin: 18px 0; padding: 0; border-top: 1px solid var(--hairline); }
+.sp-inc li { margin: 0; border-bottom: 1px solid var(--hairline); }
+.sp .sp-inc a { display: flex; justify-content: space-between; gap: 16px; padding: 10px 4px; color: var(--text); text-decoration: none; line-height: 1.35; }
+.sp .sp-inc a:hover { background: var(--surface-sunken); }
+.sp-inc a:focus-visible, .sp-more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sp-inc-name span, .sp-inc-crash { display: block; font-size: 14px; color: var(--text-3); }
+.sp-inc-num { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+.sp-inc .sp-inc-crash { color: var(--accent); }
+.sp-more { margin: 12px 0; border-bottom: 1px solid var(--hairline); }
+.sp-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--text); }
+.sp-more summary::before { content: "+"; width: 20px; color: var(--accent); }
+.sp-more[open] summary::before { content: "–"; }
