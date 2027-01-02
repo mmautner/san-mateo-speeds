@@ -358,7 +358,7 @@ def suggestions(n):
     if n in HEAD_START:
         where, page = HEAD_START[n]
         out.append((f"A head start on the walk signal at {where}", f"the city's <a href=\"{LRSP_PDF}#page={page}\">2024 safety plan</a> recommends it here. People start crossing a few seconds before drivers get a green light: 13% fewer pedestrian-vehicle crashes at intersections ({fhwa('FHWA-SA-21-032')})."))
-    if collector and lanes(s) == 2 and undivided and bike_class(s) != 2:
+    if collector and lanes(s) == 2 and undivided and bike_class(s) != 2 and n != 65:      # Pacific Blvd is about 26 feet wide: no room
         now = "The survey lists a bike route here that shares the traffic lane." if bike_class(s) == 3 else "The survey lists no bike lanes here."
         out.append(("Bike lanes", f"up to 30% fewer crashes overall on two-lane streets like this one ({fhwa('FHWA-SA-21-051')}). {now}"))
     if collector and lanes(s) == 2 and undivided and s["p85"] > 33:
@@ -397,7 +397,57 @@ def neighborhood_card():
 # "limits" are the current and proposed limits the text was written for; the build stops if the data no longer matches.
 # The animation is the will-drivers-stop embed, which must be live on the same site before these pages are published.
 CROSSWALK_VIS = "https://rosap.ntl.bts.gov/view/dot/49601/dot_49601_DS1.pdf"
+
+
+def case(n, site, heading, intro, who, where, request, more=""):
+    """A street's own case, with the same physics as N Delaware: from 105 feet, 25 mph stops short and 30 doesn't."""
+    s = SEGS[n]
+    assert (s["existing"], s["recommended"]) == (25, 30), f"segment {n}: the limits changed; rewrite its case"
+    fits = suggestions(n)
+    return {
+        "limits": (25, 30),
+        "scene": f"""<h2>{heading}</h2>
+  <p>{intro}</p>
+  <iframe src="/will-drivers-stop/embed/?site={site}&amp;speeds=current:25,proposed:30" title="{who} in the crosswalk {where}, as a driver comes at 25 mph, then at 30" style="display:block;width:100%;border:0;height:560px"></iframe>
+  <p>A driver going 25 needs about 100 feet to stop. At 30, it takes about 130. If both notice someone crossing from 105 feet away, just enough room to stop at 25, the one going 30 reaches the crosswalk still going 19 mph.</p>
+  <p class="sp-meta">Both drivers take 1.5 seconds to react, then brake equally hard. The crosswalk, side streets and street width come from an aerial photo. The people and buildings are examples.</p>
+  <section class="sp-box" aria-labelledby="keep-h">
+    <h2 id="keep-h">Keep the limit at 25</h2>
+    <p>{"The survey's own numbers let the city keep 25 here, with no extra findings." if legal(n)[2] == "22358.7" else "State law lets the city keep 25 here, if an earlier survey set that limit and no lanes have been added since."} The increase isn't final.</p>
+    <p class="sp-actions"><a class="sp-btn" href="#ask-h">Ask the city to keep it at 25</a></p>
+  </section>""",
+        "design": f"""<section class="sp-box" aria-labelledby="type-h">
+  <h2 id="type-h">Then build the street for 25</h2>
+  <p>The limit is 25 today, and half of drivers go faster than {s['p50']}. Signs alone won't fix that. The street has to change too.{more}</p>
+  {"<p>Typical effects, from federal research:</p>" + options_list(fits) if fits else ""}
+</section>""",
+        "request": request,
+    }
+
+
+def crash_rate(n):
+    """How the survey's crash rate for a street compares with its statewide average for similar streets."""
+    x = SEGS[n]["actual_rate"] / SEGS[n]["statewide_rate"]
+    assert x > 1.4, f"segment {n}: the crash rate isn't high; drop the sentence"
+    return "about twice" if x >= 1.95 else "nearly twice" if x >= 1.75 else "about one and a half times"
+
+
 STREETS = {
+    61: case(61, "delaware-10th", "At 25, a driver can stop for a family at Sunnybrae's crosswalk. At 30, they may not.",
+             f"This is the yellow school crosswalk at 10th Ave, by Sunnybrae Elementary School. It has flashing lights, and an island so people can cross one direction at a time. Drivers still need room to stop. But the city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(61)} the statewide rate.",
+             "A parent and child", "at S Delaware St and 10th Ave", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the 10th Ave crosswalk by Sunnybrae Elementary School?"),
+    75: case(75, "norfolk-cottage-grove", "School crosswalks, green bike lanes, and a higher speed limit?",
+             f"This is S Norfolk St at Cottage Grove Ave. The city has painted yellow school crosswalks and green bike lanes here. Now its speed survey proposes raising the limit from 25 to 30, on a street where it found crashes at {crash_rate(75)} the statewide rate.",
+             "Two students", "at S Norfolk St and Cottage Grove Ave", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the Cottage Grove Ave school crosswalks?"),
+    77: case(77, "norfolk-library", "At 25, a driver can stop for people crossing near the library. At 30, they may not.",
+             f"This is the crosswalk on S Norfolk St near the Marina library. It has flashing lights, and an island so people can cross one direction at a time. Drivers still need room to stop. But the city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(77)} the statewide rate.",
+             "A parent and child", "on S Norfolk St near the Marina library", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the crosswalk near the Marina library?"),
+    82: case(82, "b-hayward-park", "At 25, a driver can stop for a neighbor leaving the park. At 30, they may not.",
+             f"This is the crosswalk on S B St at Hayward Park Square. It has flashing lights, but drivers still need room to stop. The city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(82)} the statewide rate.",
+             "A person with a cane", "on S B St at Hayward Park Square", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the Hayward Park Square crosswalk?"),
+    65: case(65, "pacific-concar", "The survey's own numbers allow 25. It proposes 30.",
+             "This is the crosswalk on Pacific Blvd just south of Concar Dr. The limit is 25, and the speeds the survey measured are low enough to keep it there. It proposes raising the limit to 30 anyway.",
+             "A person with a cane", "on Pacific Blvd near Concar Dr", "Will the city keep the limit at 25 mph, which the survey's own numbers allow?"),
     58: {
         "limits": (25, 30),
         "scene": """<h2>Flashing lights don't shorten the distance it takes to stop. Slowing down does.</h2>
@@ -443,6 +493,15 @@ def type_card(n):
 
 
 # ------------------------------------------------------------------ ask the city
+MIN_CRASHES = 5  # with fewer, one crash more or less swings the rate too much to compare
+
+
+def high_crash(s):
+    """How many times the statewide average a street's crash rate is, if it's above it and rests on enough crashes."""
+    times = round(s["actual_rate"] / s["statewide_rate"], 1)
+    return times if (s["collisions"] or 0) >= MIN_CRASHES and times > 1 else None
+
+
 def ask(n):
     s = SEGS[n]
     ds = districts(n)
@@ -455,10 +514,14 @@ def ask(n):
     cond = {"22358.8": ", by keeping the current limit, if that limit was set by an earlier survey and no lanes have been added",
             "22358.7": ", with an additional 5 mph reduction, if it qualifies as a safety corridor or as a street near places that draw many people walking or biking"
             }.get(sec, "")
+    times = high_crash(s)
+    crashes = (f"The survey also counts {s['collisions']} crashes here from 2021 to 2025. "
+               f"That's a crash rate {times:.1f} times the state average.\n\n") if times else ""
     body = (f"Dear {greet},\n\n"
             f"The city's 2026 speed survey measured traffic on {s['street']} between {place(s['from'])} and {place(s['to'])} "
             f"on {long_date(s['survey_date'])}. The limit there is {s['existing']} mph. Half of drivers went faster than "
             f"{s['p50']} mph, and the fastest 15% went faster than {s['p85']} mph. The survey proposes {proposal(s)}.\n\n"
+            f"{crashes}"
             f"State law would allow a limit as low as {low} mph on this street{cond} (Vehicle Code {sec}).\n\n"
             f"\n\n"
             + STREETS.get(n, {}).get("request", "Will the city set the lowest limit state law allows on this street?"))
@@ -487,6 +550,14 @@ def status_html():
             f'<a href="{e(CFG["oct5_url"])}">October 5</a> it adopted the limits that don\'t increase.')
 
 
+def crash_tile(s):
+    count = s["collisions"] or 0
+    crashes = f"{count} crash{'' if count == 1 else 'es'}"
+    if count < MIN_CRASHES:
+        return f'<div><dt>Reported, 2021–2025</dt><dd>{crashes}<small>{"too few to compare with the state" if count else "none on the survey sheet"}</small></dd></div>'
+    return f'<div><dt>Crash rate</dt><dd>{s["actual_rate"] / s["statewide_rate"]:.1f}× <small>the statewide average ({crashes}, 2021–2025)</small></dd></div>'
+
+
 def segment_page(n):
     s = SEGS[n]
     low, how, sec, items = legal(n)
@@ -509,6 +580,7 @@ def segment_page(n):
     <div><dt>Current limit</dt><dd>{s['existing']} mph</dd></div>
     <div><dt>Proposed</dt><dd>{s['recommended']} mph</dd></div>
     <div><dt>Lowest legal option</dt><dd>{low} mph</dd></div>
+    {crash_tile(s)}
   </dl>{scene}
   <h2>What state law allows here</h2>
   <ul class="sp-options">
@@ -551,6 +623,8 @@ def table_rows():
 
 def index_page():
     inc = [n for n, s in SEGS.items() if s["recommended"] > s["existing"]]
+    risky = sum(1 for n in inc if high_crash(SEGS[n]))
+    assert risky == 10, "the main page says ten; rewrite it"
     n_all = len(SEGS)
     counts = bin_counts()
     p50_over = sum(1 for s in SEGS.values() if s["p50"] > s["existing"])
@@ -561,7 +635,7 @@ def index_page():
 <article class="sp">
   <span class="sp-eyebrow">San Mateo speed survey, 2026</span>
   <h1>How fast drivers go on San Mateo's surveyed streets</h1>
-  <p class="sp-lede">This spring the city measured traffic on {n_all} segments of its larger streets. On {counts[2] + counts[3]} of them, the fastest 15% of drivers went at least 5 mph over the limit. On {len(inc)}, they went fast enough that the survey proposes raising the limit for everyone.</p>
+  <p class="sp-lede">This spring the city measured traffic on {n_all} segments of its larger streets. On {counts[2] + counts[3]} of them, the fastest 15% of drivers went at least 5 mph over the limit. On {len(inc)}, they went fast enough that the survey proposes raising the limit for everyone. <strong>Ten of those {len(inc)} already have a worse crash rate than the state average.</strong></p>
 
   <div class="sp-status"><p><strong>Status.</strong> {status_html()}</p></div>
 
@@ -625,6 +699,7 @@ def methodology_page():
     <li><strong>Source.</strong> City of San Mateo Engineering and Traffic Survey summary sheets, prepared by DKS Associates and signed by a registered engineer in August 2026, obtained through a public records request: <a href="{BASE}{e(CFG['survey_pdf'])}" data-track="survey_pdf_opened" data-track-pdf-page="all">the full PDF (20 MB)</a>. One sheet per segment, {len(SEGS)} segments.</li>
     <li><strong>Dates.</strong> Speeds were measured {e(long_date(dates[0]))} to {e(long_date(dates[-1]))}. Each street's page gives its survey date.</li>
     <li><strong>What the sheets report.</strong> Posted and recommended limits, the 50th- and 85th-percentile speeds, the 10 mph pace, average daily traffic, and 2021–2025 collisions. They do not report how many vehicles were measured, so no sample sizes are shown.</li>
+    <li><strong>Crash rates.</strong> Crashes per million vehicle miles over 2021–2025, divided by the statewide average rate printed on the same sheet. Recalculating the rate from each sheet's crash count, traffic and length matches the printed rate on all {len(SEGS)}. Streets with fewer than {MIN_CRASHES} crashes show only the count, because one more or less would change the rate too much.</li>
     <li><strong>How it was read.</strong> Most pages are scans, so the numbers were read by optical character recognition and then checked. On every sheet, the printed collision rate is reproduced from the collision count, daily traffic and segment length. The 85th-percentile speed and recommended limit match the sheet's written recommendation wherever it was legible, and the rest were checked by eye. A short list of hand corrections is in the code.</li>
     <li><strong>Where the city's documents differ.</strong> On four segments, the survey sheet and the city's summary for the September 22, 2026 council meeting (<a href="{e(CFG['att3_url'])}">Attachment 3</a>) disagree about the current or proposed limit. These pages use the survey sheet and note the difference on each.</li>
   </ul>
