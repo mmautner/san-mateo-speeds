@@ -154,3 +154,6 @@ header nav a { font-size: 16px; color: var(--text-2); text-decoration: none; }
 .sp-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--text); }
 .sp-more summary::before { content: "+"; width: 20px; color: var(--accent); }
 .sp-more[open] summary::before { content: "–"; }
+.sp-more > :last-child { margin-bottom: 14px; }
+.sp-box .sp-more { margin: 4px 0 0; border-bottom: 0; }
+.sp-seg .sp-map-small { height: 200px; }

@@ -399,7 +399,16 @@ def neighborhood_card():
 CROSSWALK_VIS = "https://rosap.ntl.bts.gov/view/dot/49601/dot_49601_DS1.pdf"
 
 
-def case(n, site, heading, intro, who, where, request, more=""):
+def more_box(summary, body):
+    return f'<details class="sp-more"><summary>{summary}</summary>{body}</details>'
+
+
+def scene_math(note):
+    return f"""<p>Both drivers notice from 105 feet away. At 25, that's just enough room to stop. At 30, the driver is still going 19 mph at the crosswalk.</p>
+  {more_box("How that was worked out", f"<p>Both drivers take 1.5 seconds to react, then brake equally hard. Stopping takes about 100 feet at 25 mph and about 130 at 30. The crosswalk and street width come from a March 2026 aerial photo. {note}</p>")}"""
+
+
+def case(n, site, heading, intro, who, where, request):
     """A street's own case, with the same physics as N Delaware: from 105 feet, 25 mph stops short and 30 doesn't."""
     s = SEGS[n]
     assert (s["existing"], s["recommended"]) == (25, 30), f"segment {n}: the limits changed; rewrite its case"
@@ -409,60 +418,37 @@ def case(n, site, heading, intro, who, where, request, more=""):
         "scene": f"""<h2>{heading}</h2>
   <p>{intro}</p>
   <iframe src="/will-drivers-stop/embed/?site={site}&amp;speeds=current:25,proposed:30" title="{who} in the crosswalk {where}, as a driver comes at 25 mph, then at 30" style="display:block;width:100%;border:0;height:560px"></iframe>
-  <p>A driver going 25 needs about 100 feet to stop. At 30, it takes about 130. If both notice someone crossing from 105 feet away, just enough room to stop at 25, the one going 30 reaches the crosswalk still going 19 mph.</p>
-  <p class="sp-meta">Both drivers take 1.5 seconds to react, then brake equally hard. The crosswalk, side streets and street width come from an aerial photo. The people and buildings are examples.</p>
-  <section class="sp-box" aria-labelledby="keep-h">
-    <h2 id="keep-h">Keep the limit at 25</h2>
-    <p>{"The survey's own numbers let the city keep 25 here, with no extra findings." if legal(n)[2] == "22358.7" else "State law lets the city keep 25 here, if an earlier survey set that limit and no lanes have been added since."} The increase isn't final.</p>
-    <p class="sp-actions"><a class="sp-btn" href="#ask-h">Ask the city to keep it at 25</a></p>
-  </section>""",
-        "design": f"""<section class="sp-box" aria-labelledby="type-h">
-  <h2 id="type-h">Then build the street for 25</h2>
-  <p>The limit is 25 today, and half of drivers go faster than {s['p50']}. Signs alone won't fix that. The street has to change too.{more}</p>
-  {"<p>Typical effects, from federal research:</p>" + options_list(fits) if fits else ""}
-</section>""",
+  {scene_math("The people and buildings are examples.")}""",
+        "design": more_box("Then build the street for 25", f"<p>Half of drivers already go faster than {s['p50']}, so signs alone won't be enough. Typical effects of changing the street, from federal research:</p>{options_list(fits)}") if fits else "",
         "request": request,
     }
 
 
-def crash_rate(n):
-    """How the survey's crash rate for a street compares with its statewide average for similar streets."""
-    x = SEGS[n]["actual_rate"] / SEGS[n]["statewide_rate"]
-    assert x > 1.4, f"segment {n}: the crash rate isn't high; drop the sentence"
-    return "about twice" if x >= 1.95 else "nearly twice" if x >= 1.75 else "about one and a half times"
-
-
 STREETS = {
     61: case(61, "delaware-10th", "At 25, a driver can stop for a family at Sunnybrae's crosswalk. At 30, they may not.",
-             f"This is the yellow school crosswalk at 10th Ave, by Sunnybrae Elementary School. It has flashing lights, and an island so people can cross one direction at a time. Drivers still need room to stop. But the city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(61)} the statewide rate.",
+             "This is the yellow school crosswalk at 10th Ave, by Sunnybrae Elementary School. It has flashing lights and an island, but drivers still need room to stop.",
              "A parent and child", "at S Delaware St and 10th Ave", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the 10th Ave crosswalk by Sunnybrae Elementary School?"),
     75: case(75, "norfolk-cottage-grove", "School crosswalks, green bike lanes, and a higher speed limit?",
-             f"This is S Norfolk St at Cottage Grove Ave. The city has painted yellow school crosswalks and green bike lanes here. Now its speed survey proposes raising the limit from 25 to 30, on a street where it found crashes at {crash_rate(75)} the statewide rate.",
+             "The city painted yellow school crosswalks and green bike lanes here, at Cottage Grove Ave. A higher limit would undercut both.",
              "Two students", "at S Norfolk St and Cottage Grove Ave", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the Cottage Grove Ave school crosswalks?"),
     77: case(77, "norfolk-library", "At 25, a driver can stop for people crossing near the library. At 30, they may not.",
-             f"This is the crosswalk on S Norfolk St near the Marina library. It has flashing lights, and an island so people can cross one direction at a time. Drivers still need room to stop. But the city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(77)} the statewide rate.",
+             "This crosswalk is near the Marina library. It has flashing lights and an island, but drivers still need room to stop.",
              "A parent and child", "on S Norfolk St near the Marina library", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the crosswalk near the Marina library?"),
     82: case(82, "b-hayward-park", "At 25, a driver can stop for a neighbor leaving the park. At 30, they may not.",
-             f"This is the crosswalk on S B St at Hayward Park Square. It has flashing lights, but drivers still need room to stop. The city's speed survey proposes raising the limit here from 25 to 30, on a street where it found crashes at {crash_rate(82)} the statewide rate.",
+             "This is the crosswalk at Hayward Park Square. It has flashing lights, but drivers still need room to stop.",
              "A person with a cane", "on S B St at Hayward Park Square", "Will the city keep the limit at 25 mph, and study design changes that slow drivers at the Hayward Park Square crosswalk?"),
     65: case(65, "pacific-concar", "The survey's own numbers allow 25. It proposes 30.",
-             "This is the crosswalk on Pacific Blvd just south of Concar Dr. The limit is 25, and the speeds the survey measured are low enough to keep it there. It proposes raising the limit to 30 anyway.",
+             "This crosswalk is just south of Concar Dr. The speeds the survey measured are low enough to keep the limit at 25. It proposes 30 anyway.",
              "A person with a cane", "on Pacific Blvd near Concar Dr", "Will the city keep the limit at 25 mph, which the survey's own numbers allow?"),
     58: {
         "limits": (25, 30),
-        "scene": """<h2>Flashing lights don't shorten the distance it takes to stop. Slowing down does.</h2>
-  <p>This is the school crosswalk at E Bellevue Ave, in front of San Mateo High School. It has flashing lights, which help drivers notice people crossing. But the city's speed survey proposes raising the limit here from 25 to 30.</p>
+        "scene": f"""<h2>Flashing lights don't shorten the distance it takes to stop. Slowing down does.</h2>
+  <p>This is the school crosswalk at E Bellevue Ave, in front of San Mateo High School. Its flashing lights help drivers notice people crossing, but drivers still need room to stop.</p>
   <iframe src="/will-drivers-stop/embed/?site=delaware-bellevue&amp;speeds=current:25,proposed:30" title="Two students in the school crosswalk at N Delaware St and E Bellevue Ave, as a driver comes at 25 mph, then at 30" style="display:block;width:100%;border:0;height:560px"></iframe>
-  <p>A driver going 25 needs about 100 feet to stop. At 30, it takes about 130. If both notice the students from 105 feet away, just enough room to stop at 25, the one going 30 reaches the crosswalk still going 19 mph.</p>
-  <p class="sp-meta">Both drivers take 1.5 seconds to react, then brake equally hard. The crosswalk and street width come from a March 2026 aerial photo. The buildings are simplified.</p>
-  <section class="sp-box" aria-labelledby="keep-h">
-    <h2 id="keep-h">Keep the limit at 25</h2>
-    <p>State law lets the city keep 25 here, if an earlier survey set that limit and no lanes have been added since. The increase isn't final.</p>
-    <p class="sp-actions"><a class="sp-btn" href="#ask-h">Ask the city to keep it at 25</a></p>
-  </section>""",
+  {scene_math("The buildings are simplified.")}""",
         "design": f"""<section class="sp-box" aria-labelledby="type-h">
   <h2 id="type-h">Then build the street for 25</h2>
-  <p>The limit is 25 today, and half of drivers go faster than 29. Signs alone won't fix that. The street has to change too.</p>
+  <p>Half of drivers already go faster than 29, so signs alone won't be enough.</p>
   <p><strong>Start with a curb extension at E Bellevue Ave.</strong> It widens the sidewalk into the parking lane at the crosswalk. Students have a shorter walk across, and they and drivers can see each other sooner (<a href="{CROSSWALK_VIS}">FHWA</a>). It also narrows the street without taking away a traffic lane.</p>
   <p class="sp-meta">SamTrans Route 292 runs on this street. The extension would stay in the parking lane, so buses would keep their full traffic lane. City engineers would need to check bus stops, drainage and room for large vehicles to turn.</p>
 </section>""",
@@ -484,12 +470,9 @@ def type_card(n):
     items = suggestions(n)
     if not items:
         return ""
-    return f"""<section class="sp-box" aria-labelledby="type-h">
-  <h2 id="type-h">What could make this street safer</h2>
-  <p>The survey classifies this segment as a {e(t)}. Typical effects, from federal research:</p>
+    return more_box("What could make this street safer?", f"""<p>Typical effects on a {e(t)} like this, from federal research:</p>
   {options_list(items)}
-  <p>{POLICY_EXCLUDES} For reference, this segment {test} the policy's speed test: the fastest 15% go {abs(over)} mph {"over" if over >= 0 else "under"} the limit, and the test is more than 7. The survey doesn't measure cut-through traffic, so the policy's volume test can't be checked here.</p>
-</section>"""
+  <p>{POLICY_EXCLUDES} For reference, this segment {test} the policy's speed test: the fastest 15% go {abs(over)} mph {"over" if over >= 0 else "under"} the limit, and the test is more than 7. The survey doesn't measure cut-through traffic, so the policy's volume test can't be checked here.</p>""")
 
 
 # ------------------------------------------------------------------ ask the city
@@ -526,19 +509,49 @@ def ask(n):
             f"\n\n"
             + STREETS.get(n, {}).get("request", "Will the city set the lowest limit state law allows on this street?"))
     subject = f"Speed limit on {s['street']} ({place(s['from'])} to {place(s['to'])})"
-    href = "mailto:" + ",".join(to) + "?" + urllib.parse.urlencode({"subject": subject, "body": body}, quote_via=urllib.parse.quote)
     people = [f"{m['salutation']} (District {d})" for m, d in zip(members, ds)] + [f"{pw['name']}, {pw['title']}"]
     who = ", ".join(people[:-1]) + " and " + people[-1] if len(people) > 2 else " and ".join(people)
+    held = n in on_hold()
+    lead = ""
+    if held:
+        lead = "<p>This increase is on hold, not final. " + (
+            f"The survey's own numbers let the city keep {s['existing']}.</p>" if sec == "22358.7" else
+            f"State law lets the city keep {s['existing']}, if an earlier survey set that limit and no lanes have been added since.</p>" if low == s["existing"] else "</p>")
+    return email_box(f"Ask the city to keep it at {s['existing']}" if held else "Ask the city", lead, who, to, subject, body, ds, proposal_kind(s),
+                     f"Council members as of {long_date(COUNCIL['checked'])}, by the districts this segment crosses. {pw['name']} is the staff contact named on the speed limit update.")
+
+
+def email_box(heading, lead, who, to, subject, body, ds, kind, note):
+    href = "mailto:" + ",".join(to) + "?" + urllib.parse.urlencode({"subject": subject, "body": body}, quote_via=urllib.parse.quote)
     preview = e(body).replace("\n\n\n\n", '\n\n<span class="sp-blank">Add a sentence of your own here.</span>\n')
     return f"""<section class="sp-box sp-ask" aria-labelledby="ask-h">
-  <h2 id="ask-h">Ask the city</h2>
-  <p>This opens an email to {e(who)}, with this street's numbers filled in. There's a blank line for a sentence of your own.</p>
+  <h2 id="ask-h">{e(heading)}</h2>
+  {lead}
+  <p>Here's a draft email to {e(who)}. Make it your own before you send it.</p>
+  <p class="sp-actions"><a class="sp-btn" href="{e(href)}" data-track="ask_email_clicked" data-track-districts="{e(",".join(ds))}" data-track-proposal="{e(kind)}">Write the email</a> <button type="button" class="sp-btn sp-btn-2" data-copy="sp-email-text" data-copy-event="email_text_copied">Copy the text</button> <span class="sp-copied" role="status"></span></p>
+  <textarea id="sp-email-text" hidden>{e(body)}</textarea>
+  <details class="sp-more"><summary>Read the email</summary>
   <p class="sp-meta">To: {e(", ".join(to))}<br>Subject: {e(subject)}</p>
   <pre class="sp-email">{preview}</pre>
-  <p class="sp-actions"><a class="sp-btn" href="{e(href)}" data-track="ask_email_clicked" data-track-districts="{e(",".join(ds))}" data-track-proposal="{e(proposal_kind(s))}">Write the email</a> <button type="button" class="sp-btn sp-btn-2" data-copy="sp-email-text" data-copy-event="email_text_copied">Copy the text</button> <span class="sp-copied" role="status"></span></p>
-  <textarea id="sp-email-text" hidden>{e(body)}</textarea>
-  <p class="sp-meta">Council members as of {e(long_date(COUNCIL['checked']))}, by the districts this segment crosses. {e(pw['name'])} is the staff contact named on the speed limit update; the city lists no general Public Works email.</p>
+  <p class="sp-meta">{e(note)}</p>
+  </details>
 </section>"""
+
+
+def ask_all(hold):
+    """One email to the whole council about every increase on hold."""
+    members, pw = COUNCIL["members"], COUNCIL["public_works"]
+    assert len(members) == 5
+    mayor = next(m for m in members.values() if m["title"] == "Mayor")
+    body = (f"Dear {mayor['salutation']} and members of the City Council,\n\n"
+            "In September, the City Council put 15 proposed speed limit increases on hold and asked staff to bring them back later. When they do, please keep today's limits on those streets.\n\n"
+            "Nine of the 15 already have a worse crash rate than the state average, according to the city's own survey. They include "
+            "parts of Campus Dr, S Norfolk St, S B St and S Delaware St. State law gives the city ways to keep a current limit instead of raising it.\n\n"
+            "\n\n"
+            "When will these increases come back to the council, and how can residents weigh in?")
+    return email_box("Ask the council to keep today's limits", "", f"all five council members and {pw['name']}, the city's {pw['title'].lower()}",
+                     [m["email"] for m in members.values()] + [pw["email"]], "Please don't raise these 15 speed limits", body, sorted(members), "all_on_hold",
+                     f"Council members as of {long_date(COUNCIL['checked'])}. {pw['name']} is the staff contact named on the speed limit update.")
 
 
 # ------------------------------------------------------------------ pages
@@ -588,18 +601,14 @@ def segment_page(n):
     <div><dt>Proposed</dt><dd>{s['recommended']} mph</dd></div>
     <div><dt>Lowest legal option</dt><dd>{low} mph</dd></div>
     {crash_tile(s)}
-  </dl>{scene}
-  <h2>What state law allows here</h2>
-  <ul class="sp-options">
-{chr(10).join(items)}
-  </ul>
-  {note}
-  <p class="sp-meta">Surveyed {e(long_date(s['survey_date']))}. Sample size: not reported on the survey sheet. Average daily traffic {s['adt']:,} vehicles. The fastest 15% go {abs(over)} mph {"over" if over >= 0 else "under"} the limit. <a href="{e(pdf)}" data-track="survey_pdf_opened" data-track-pdf-page="{s['page']}">Survey sheet (PDF page {s['page']})</a>.</p>
-  {mapdiv}
-  {PED_RISK}
-  {READ_SLOWER}
-  {type_card(n)}
+  </dl>
+  {note}{scene}
   {ask(n)}
+  {mapdiv}
+  {type_card(n)}
+  {more_box("What limits does state law allow here?", f'<ul class="sp-options">{chr(10).join(items)}</ul>')}
+  {more_box("Why does 5 mph matter?", PED_RISK + READ_SLOWER)}
+  <p class="sp-meta">Surveyed {e(long_date(s['survey_date']))}. About {s['adt']:,} vehicles a day. <a href="{e(pdf)}" data-track="survey_pdf_opened" data-track-pdf-page="{s['page']}">Survey sheet (PDF page {s['page']})</a>.</p>
   <section class="sp-box sp-share" aria-labelledby="share-h">
     <h2 id="share-h">Share this street</h2>
     <p class="sp-actions"><input type="text" readonly value="{e(CFG['site_url'] + path)}" id="sp-url" aria-label="Link to this page"> <button type="button" class="sp-btn sp-btn-2" data-copy="sp-url" data-copy-event="link_copied">Copy link</button> <span class="sp-copied" role="status"></span></p>
@@ -635,11 +644,12 @@ def index_page():
     p50_over = sum(1 for s in SEGS.values() if s["p50"] > s["existing"])
     title = "San Mateo could raise the speed limit on 15 stretches of road"
     desc = f"Nine of them already have a worse crash rate than the state average. See each one, and how fast drivers go on all {n_all} surveyed stretches."
-    return head(title, desc, BASE, scripts=("map.js", "table.js")) + f"""
+    return head(title, desc, BASE, scripts=("map.js", "table.js", "page.js")) + f"""
 <article class="sp">
   <span class="sp-eyebrow">San Mateo speed survey, 2026</span>
   <h1>{title}</h1>
   <p class="sp-lede">Nine of them already have a worse crash rate than the state average. The City Council <a href="{e(CFG["item16_url"])}">put the increases on hold</a> in September, so there's still time to weigh in.</p>
+  {ask_all(hold)}
   {increase_list(hold)}
 
   <details class="sp-more"><summary>Why would the city raise a limit?</summary>
